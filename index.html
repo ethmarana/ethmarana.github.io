@@ -1084,6 +1084,90 @@
       background-size: 100% 100%, 18rem auto;
       background-position: center, left top;
     }
+
+    .systolic-content {
+      padding: clamp(0.55rem, 2vw, 0.9rem);
+      background: #102322;
+      color: var(--paper);
+    }
+
+    .systolic-directions,
+    .systolic-clock {
+      font-size: 0.83rem;
+    }
+
+    .systolic-grid {
+      width: 100%;
+      table-layout: fixed;
+      margin-block: 0.4rem 0.7rem;
+      border-spacing: 0.18rem;
+      font-family: var(--mono);
+      font-variant-numeric: tabular-nums;
+      font-size: clamp(0.68rem, 1.5vw, 0.9rem);
+      text-align: center;
+    }
+
+    .systolic-grid th {
+      height: 1.5rem;
+      color: var(--terracotta-link);
+      font-weight: 500;
+    }
+
+    .systolic-grid th:first-child {
+      width: 3.1rem;
+    }
+
+    .systolic-grid td {
+      height: 2.7rem;
+      padding: 0.18rem 0.08rem;
+      border: 1px solid var(--olive);
+      border-radius: 3px;
+      background: #142c29;
+      line-height: 1.2;
+    }
+
+    .systolic-grid td[data-active="true"] {
+      border-color: var(--terracotta-link);
+      background: #1b3e39;
+    }
+
+    .systolic-grid td span,
+    .systolic-grid td strong {
+      display: block;
+    }
+
+    .systolic-grid td span {
+      color: #b9d2cc;
+    }
+
+    .systolic-grid td[data-active="true"] span,
+    .systolic-grid td strong {
+      color: var(--marzipan);
+    }
+
+    .systolic-controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+
+    .systolic-controls .play-flow:disabled {
+      display: inline-block;
+      opacity: 0.45;
+      cursor: default;
+    }
+
+    .systolic-clock {
+      margin-top: 0.65rem;
+      color: var(--terracotta-link);
+      font-family: var(--mono);
+    }
+
+    @media (max-width: 26rem) {
+      .systolic-grid th:first-child {
+        width: 2rem;
+      }
+    }
   </style>
 </head>
 <body id="top">
@@ -1195,18 +1279,22 @@
             <h3>FPGA systolic array accelerator <span class="project-attribution">| SmartSystems Lab</span></h3>
             <p>I built a 4×4 output-stationary INT8 multiply-accumulate array, packaged it as AXI4-Lite IP, and validated matrix multiplication from the Zynq-7000 ARM processor using memory-mapped I/O.</p>
             <p class="result">100 MHz post-route · 2.42× measured matrix compute speedup over ARM in the tested setup</p>
-            <figure class="project-visual">
-              <div class="mac-diagram" role="img" aria-label="Matrix A enters from the left and matrix B from above into a four-by-four multiply-accumulate grid">
-                <span class="mac-input-b" aria-hidden="true">Matrix B ↓</span>
-                <span aria-hidden="true">Matrix A →</span>
-                <div class="mac-grid" aria-hidden="true">
-                  <span>MAC</span><span>MAC</span><span>MAC</span><span>MAC</span>
-                  <span>MAC</span><span>MAC</span><span>MAC</span><span>MAC</span>
-                  <span>MAC</span><span>MAC</span><span>MAC</span><span>MAC</span>
-                  <span>MAC</span><span>MAC</span><span>MAC</span><span>MAC</span>
+            <figure class="project-visual systolic-demo" id="systolic-demo">
+              <div class="systolic-content">
+                <p class="systolic-directions">A moves right. B moves down. Each PE keeps its own sum, Σ.</p>
+                <table class="systolic-grid" aria-label="Systolic array processing elements and input operands">
+                  <thead></thead>
+                  <tbody></tbody>
+                </table>
+                <div class="systolic-controls">
+                  <button type="button" class="play-flow" data-action="play" disabled>Play array</button>
+                  <button type="button" class="play-flow" data-action="step" disabled>Step clock</button>
+                  <button type="button" class="play-flow" data-action="reset" disabled>Reset</button>
                 </div>
+                <p class="systolic-clock" aria-live="polite">Clock 0 / 10 · Ready</p>
+                <noscript>The demo needs JavaScript to show the operands moving through the 4×4 array.</noscript>
               </div>
-              <figcaption>4×4 output-stationary INT8 MAC array</figcaption>
+              <figcaption>4×4 output-stationary INT8 array with sample operands. Clocks shown are the compute phase.</figcaption>
             </figure>
             <details class="project-detail">
               <summary>FPGA integration</summary>
@@ -1420,6 +1508,160 @@
           }, 1600);
         });
       }
+    })();
+  </script>
+
+  <script>
+    (() => {
+
+function systolicFrames(matrixA, matrixB) {
+  const rows = matrixA.length;
+  const columns = matrixB[0].length;
+  const inner = matrixB.length;
+  const cycles = inner + rows + columns - 2;
+  const blank = () => Array.from({ length: rows }, () =>
+    Array.from({ length: columns }, () => ({ a: null, b: null, sum: 0 }))
+  );
+  const frames = [{
+    fromLeft: Array(rows).fill(null),
+    fromTop: Array(columns).fill(null),
+    grid: blank()
+  }];
+
+  for (let time = 0; time < cycles; time++) {
+    const fromLeft = Array.from({ length: rows }, (_, row) => matrixA[row][time - row] ?? null);
+    const fromTop = Array.from({ length: columns }, (_, col) => matrixB[time - col]?.[col] ?? null);
+    const previous = frames[time].grid;
+    const grid = previous.map((row, r) => row.map((cell, c) => {
+      const a = c === 0 ? fromLeft[r] : previous[r][c - 1].a;
+      const b = r === 0 ? fromTop[c] : previous[r - 1][c].b;
+      return { a, b, sum: cell.sum + (a ?? 0) * (b ?? 0) };
+    }));
+    frames.push({ fromLeft, fromTop, grid });
+  }
+  return frames;
+}
+
+      const demo = document.getElementById("systolic-demo");
+      const matrixA = [[1, 2, 3, 4], [5, 6, 7, 8], [2, 4, 6, 8], [1, 3, 5, 7]];
+      const matrixB = [[2, 1, 3, 2], [1, 3, 2, 4], [4, 2, 1, 3], [3, 4, 2, 1]];
+      const frames = systolicFrames(matrixA, matrixB);
+      const finalClock = frames.length - 1;
+      const quietMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+      const readout = demo.querySelector(".systolic-clock");
+      const play = demo.querySelector('[data-action="play"]');
+      const step = demo.querySelector('[data-action="step"]');
+      const reset = demo.querySelector('[data-action="reset"]');
+      let clock = 0;
+      let timer = 0;
+
+      function element(tag, text) {
+        const node = document.createElement(tag);
+        if (text !== undefined) node.textContent = text;
+        return node;
+      }
+
+      const head = element("tr");
+      head.append(element("th", "B ↓"));
+      const colFeeds = matrixB[0].map((_, col) => {
+        const cell = element("th", "—");
+        cell.scope = "col";
+        head.append(cell);
+        return cell;
+      });
+      demo.querySelector("thead").append(head);
+
+      const body = demo.querySelector("tbody");
+      const rowFeeds = [];
+      const cells = matrixA.map((_, row) => {
+        const tr = element("tr");
+        const feed = element("th", "A → —");
+        feed.scope = "row";
+        tr.append(feed);
+        rowFeeds.push(feed);
+        const nodes = colFeeds.map((_, col) => {
+          const td = element("td");
+          const operands = element("span", "—");
+          const sum = element("strong", "Σ 0");
+          td.append(operands, sum);
+          tr.append(td);
+          return { td, operands, sum };
+        });
+        body.append(tr);
+        return nodes;
+      });
+
+      function render() {
+        const frame = frames[clock];
+        frame.fromLeft.forEach((value, row) => {
+          rowFeeds[row].textContent = "A → " + (value ?? "—");
+          rowFeeds[row].setAttribute("aria-label", "A input for row " + (row + 1) + ": " + (value ?? "idle"));
+        });
+        frame.fromTop.forEach((value, col) => {
+          colFeeds[col].textContent = value ?? "—";
+          colFeeds[col].setAttribute("aria-label", "B input for column " + (col + 1) + ": " + (value ?? "idle"));
+        });
+
+        let active = 0;
+        frame.grid.forEach((row, r) => row.forEach(({ a, b, sum }, c) => {
+          const cell = cells[r][c];
+          const running = a !== null && b !== null;
+          if (running) active++;
+          cell.td.dataset.active = String(running);
+          cell.operands.textContent = running ? a + "×" + b : "—";
+          cell.sum.textContent = "Σ " + sum;
+          cell.td.setAttribute("aria-label", running
+            ? "A " + a + " times B " + b + ", sum " + sum
+            : "Idle, sum " + sum);
+          if (running && !quietMotion.matches && cell.td.animate) {
+            cell.td.animate([
+              { backgroundColor: "#34665a" },
+              { backgroundColor: "#1b3e39" }
+            ], { duration: 360, easing: "ease-out" });
+          }
+        }));
+        const status = clock === 0 ? "Ready" : clock === finalClock ? "Complete · Σ holds each result"
+          : active + " PEs multiplying";
+        readout.textContent = "Clock " + clock + " / " + finalClock + " · " + status;
+        step.disabled = clock === finalClock;
+        reset.disabled = clock === 0 && !timer;
+      }
+
+      function pause() {
+        window.clearInterval(timer);
+        timer = 0;
+        play.textContent = "Play array";
+      }
+
+      function advance() {
+        if (clock >= finalClock) return;
+        clock++;
+        if (clock === finalClock) pause();
+        render();
+      }
+
+      play.disabled = false;
+      play.addEventListener("click", () => {
+        if (timer) {
+          pause();
+          render();
+          return;
+        }
+        if (clock === finalClock) clock = 0;
+        play.textContent = "Pause";
+        timer = window.setInterval(advance, 1050);
+        advance();
+      });
+      step.addEventListener("click", () => {
+        pause();
+        advance();
+      });
+      reset.addEventListener("click", () => {
+        pause();
+        clock = 0;
+        render();
+      });
+      render();
     })();
   </script>
 </body>
