@@ -900,6 +900,53 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         justify-self: center;
       }
     }
+
+    .project-attribution {
+      display: inline-block;
+      font: 650 0.9rem/1.5 system-ui, sans-serif;
+    }
+
+    .monitor-flow dl {
+      display: grid;
+      gap: 0.7rem;
+      margin: 0;
+      padding: 0.85rem;
+    }
+
+    .monitor-flow dl div {
+      display: grid;
+      grid-template-columns: 5.2rem minmax(0, 1fr);
+      gap: 0.6rem;
+      font-size: 0.9rem;
+    }
+
+    .monitor-flow dt {
+      font-weight: 700;
+      color: var(--project-olive);
+    }
+
+    .monitor-flow dd {
+      margin: 0;
+    }
+
+    .jellyfish-preview summary {
+      padding: 0.65rem 0.85rem;
+      color: var(--rust);
+      font-weight: 650;
+      cursor: pointer;
+    }
+
+    .jellyfish-preview img {
+      display: block;
+      width: 100%;
+      height: auto;
+      background: var(--espresso);
+    }
+
+    .jellyfish-preview summary:focus-visible {
+      outline: 2px solid currentColor;
+      outline-offset: -4px;
+    }
   </style>
 </head>
 <body id="top">
@@ -1008,7 +1055,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 
         <div class="project-grid">
           <article class="project-card">
-            <h3>FPGA systolic array accelerator</h3>
+            <h3>FPGA systolic array accelerator <span class="project-attribution">| SmartSystems Lab</span></h3>
             <p>I built a 4×4 output-stationary INT8 multiply-accumulate array, packaged it as AXI4-Lite IP, and validated matrix multiplication from the Zynq-7000 ARM processor using memory-mapped I/O.</p>
             <p class="result">100 MHz post-route · 2.42× measured matrix compute speedup over ARM in the tested setup</p>
             <figure class="project-visual">
@@ -1059,6 +1106,37 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
             </details>
           </article>
         </div>
+
+        <div class="project-grid">
+          <article class="project-card">
+            <h3>Uptime Sentinel</h3>
+            <p>I built a Python HTTP monitor that tracks availability and latency. After two consecutive failures, it opens an incident and captures Linux diagnostics. The next successful check resolves the incident.</p>
+            <div class="project-links">
+              <a href="https://github.com/ethmarana/UptimeSentinel">Uptime Sentinel source</a>
+            </div>
+            <div class="project-visual monitor-flow">
+              <dl>
+                <div><dt>Probe</dt><dd>Record HTTP status and latency in JSONL.</dd></div>
+                <div><dt>Incident</dt><dd>Capture listening sockets, interfaces, and IPv4 routes.</dd></div>
+                <div><dt>Recovery</dt><dd>Log the resolution under the same incident ID.</dd></div>
+              </dl>
+            </div>
+          </article>
+
+          <article class="project-card">
+            <h3>Jellyfish</h3>
+            <p>I built a rotating 3D ASCII jellyfish for macOS and Linux terminals using Python’s standard library. A depth buffer resolves overlapping glyphs while copper, gold, and olive colors spiral around the bell and down the tentacles.</p>
+            <div class="project-links">
+              <a href="https://github.com/ethmarana/Jellyfish">Jellyfish source</a>
+            </div>
+            <details class="project-visual jellyfish-preview" data-motion-preview open>
+              <summary>Animated terminal demo</summary>
+              <img src="https://raw.githubusercontent.com/ethmarana/Jellyfish/main/assets/jellyfish-color-flow.gif"
+                   alt="Rotating copper, gold, and green ASCII jellyfish in a terminal"
+                   loading="lazy" decoding="async">
+            </details>
+          </article>
+        </div>
       </div>
     </section>
 
@@ -1069,7 +1147,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
           <article>
             <p class="organization">UF SmartSystems Lab</p>
             <h3>Undergraduate research assistant</h3>
-            <p>FPGA acceleration for machine learning, including an INT8 systolic array and Zynq integration.</p>
+            <p>FPGA acceleration for machine inference, including an INT8 systolic array and Zynq integration.</p>
           </article>
           <article>
             <p class="organization">UF Silicon Design Team</p>
@@ -1129,6 +1207,16 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       });
       hero.addEventListener("pointerleave", stopHeroLight);
       quiet.addEventListener("change", stopHeroLight);
+
+      function closeMotionPreviews() {
+        if (!quiet.matches) return;
+        document.querySelectorAll("[data-motion-preview]").forEach(preview => {
+          preview.open = false;
+        });
+      }
+
+      closeMotionPreviews();
+      quiet.addEventListener("change", closeMotionPreviews);
 
       if (!quiet.matches && "IntersectionObserver" in window) {
         const observer = new IntersectionObserver(entries => {
