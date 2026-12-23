@@ -473,7 +473,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     }
 
     .datapath {
-      grid-template-columns: repeat(4, minmax(0, 1fr));
+      grid-template-columns: repeat(5, minmax(0, 1fr));
       gap: 0.95rem;
       margin: 0;
       list-style: none;
@@ -574,6 +574,10 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       color: var(--rust);
       font-size: 0.925rem;
       font-weight: 650;
+    }
+
+    .project-card .pipeline-result {
+      color: var(--paper);
     }
 
     .about {
@@ -721,19 +725,21 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
           </article>
 
           <article class="project-card">
-            <h3>Single-cycle RISC-V processor</h3>
-            <p>I implemented an RV32I datapath with a register file, immediate generation, and an ALU that handles arithmetic and PC-relative operations such as JAL and AUIPC.</p>
+            <h3>5-stage pipelined RISC-V processor</h3>
+            <p>I built a five-stage RV32I core in SystemVerilog with operand forwarding, load-use stalls, and branch and jump flushing. A self-checking testbench compares register writes and memory stores against an independent reference model.</p>
+            <p class="result pipeline-result">125 MHz timing met on Zybo · 166 MHz estimated Fmax</p>
             <div class="project-links">
-              <a href="https://github.com/ethmarana/Single-Cycle-RV32I">RISC-V source</a>
+              <a href="https://github.com/ethmarana/5-stage-rv32i">RISC-V source</a>
             </div>
             <figure class="project-visual">
-              <ol class="datapath" role="list" aria-label="Simplified RISC-V datapath">
-                <li>Instruction fetch</li>
-                <li>Decode and read</li>
-                <li>ALU</li>
-                <li>Writeback</li>
+              <ol class="datapath" role="list" aria-label="Five-stage RISC-V pipeline: instruction fetch, decode, execute, memory, and writeback">
+                <li>IF<br>Fetch</li>
+                <li>ID<br>Decode</li>
+                <li>EX<br>Execute</li>
+                <li>MEM<br>Memory</li>
+                <li>WB<br>Writeback</li>
               </ol>
-              <figcaption>Simplified ALU path. Writeback can also select memory data, PC + 4, or the immediate.</figcaption>
+              <figcaption>MEM and WB can forward results to EX. Load-use hazards stall the pipeline, and redirects from EX flush younger instructions.</figcaption>
             </figure>
           </article>
         </div>
