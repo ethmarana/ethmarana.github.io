@@ -739,6 +739,136 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         scroll-behavior: smooth;
       }
     }
+
+    .hero {
+      position: relative;
+      isolation: isolate;
+    }
+
+    .hero::before {
+      position: absolute;
+      z-index: -1;
+      inset: 0;
+      content: "";
+      pointer-events: none;
+      background: radial-gradient(ellipse 24rem 19rem at var(--light-x, 67%) var(--light-y, 39%),
+        #cc813938 0%, transparent 100%);
+      opacity: 0;
+    }
+
+    .hero.has-pointer-light::before {
+      opacity: 1;
+    }
+
+    .diagram-interactive {
+      display: grid;
+      align-content: center;
+      flex: 1;
+      background: #deccaf;
+    }
+
+    .diagram-interactive .datapath li {
+      padding: 0;
+      background: transparent;
+    }
+
+    .stage-button {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 0.3rem;
+      width: 100%;
+      min-height: 2.75rem;
+      padding: 0.4rem 0.2rem;
+      border: 1px solid transparent;
+      border-radius: 0.35rem;
+      background: var(--rust);
+      color: var(--paper);
+      font: inherit;
+      line-height: 1.25;
+      overflow-wrap: anywhere;
+      cursor: pointer;
+    }
+
+    .stage-button br {
+      flex-basis: 100%;
+    }
+
+    .ethernet-path .stage-button {
+      background: var(--project-olive);
+    }
+
+    .stage-button[aria-pressed="true"] {
+      border-color: var(--oak);
+      box-shadow: 0 0 0 2px var(--oak);
+      background: var(--paper);
+      color: var(--oak);
+    }
+
+    .stage-button:focus-visible,
+    .play-flow:focus-visible {
+      outline: 2px dashed var(--oak);
+      outline-offset: 3px;
+    }
+
+    .diagram-controls {
+      display: grid;
+      justify-items: start;
+      align-content: start;
+      gap: 0.65rem;
+      padding: 0.85rem;
+      border-top: 1px solid #b59c7e;
+    }
+
+    .stage-readout {
+      min-height: 5.7em;
+      color: var(--oak);
+      font-size: 0.9rem;
+      line-height: 1.45;
+    }
+
+    .stage-readout strong,
+    .stage-readout span {
+      display: block;
+    }
+
+    .stage-readout strong {
+      margin-bottom: 0.2rem;
+    }
+
+    .play-flow {
+      min-height: 2.75rem;
+      padding: 0.4rem 0.8rem;
+      border: 1px solid var(--rust);
+      border-radius: 100vmax;
+      background: var(--cream);
+      color: var(--rust);
+      font: 650 0.875rem system-ui, sans-serif;
+      cursor: pointer;
+    }
+
+    .play-flow:disabled {
+      display: none;
+    }
+
+    @media (hover: hover) {
+      .stage-button:not(:disabled):hover,
+      .play-flow:not(:disabled):hover {
+        box-shadow: 0 0 0 2px var(--oak);
+      }
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      .hero::before {
+        transition: opacity 240ms ease;
+      }
+
+      .stage-button,
+      .play-flow {
+        transition: background-color 180ms ease, color 180ms ease, box-shadow 180ms ease;
+      }
+    }
   </style>
 </head>
 <body id="top">
@@ -818,13 +948,19 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
             </figure>
 
             <figure class="project-visual">
-              <ol class="datapath ethernet-path" role="list" aria-label="Simplified Ethernet transmit datapath">
-                <li>Frame source</li>
-                <li>TX buffer</li>
-                <li>TX controller <span class="crc-block"><span aria-hidden="true">↔ </span>CRC-32</span></li>
-                <li>RMII serializer</li>
-                <li>Ethernet PHY</li>
-              </ol>
+              <div class="diagram-interactive" data-stage-diagram>
+                <ol class="datapath ethernet-path" role="list" aria-label="Interactive Ethernet transmit datapath">
+                  <li><button type="button" class="stage-button" data-stage="Frame source" data-info="The source submits Ethernet frame bytes over the ready/valid interface and marks the final byte." aria-controls="ethernet-stage-text" aria-pressed="true" disabled>Frame source</button></li>
+                  <li><button type="button" class="stage-button" data-stage="TX buffer" data-info="The FIFO holds incoming bytes. Cut-through starts once the configured threshold is reached. Store-and-forward waits for the entire frame." aria-controls="ethernet-stage-text" aria-pressed="false" disabled>TX buffer</button></li>
+                  <li><button type="button" class="stage-button" data-stage="TX controller" data-info="The controller sequences the preamble and frame bytes, sends covered bytes to CRC-32, and appends the returned FCS." aria-controls="ethernet-stage-text" aria-pressed="false" disabled>TX controller <span class="crc-block"><span aria-hidden="true">↔ </span>CRC-32</span></button></li>
+                  <li><button type="button" class="stage-button" data-stage="RMII serializer" data-info="The serializer shifts each transmit byte out as four 2-bit transfers and drives transmit enable." aria-controls="ethernet-stage-text" aria-pressed="false" disabled>RMII serializer</button></li>
+                  <li><button type="button" class="stage-button" data-stage="Ethernet PHY" data-info="The external LAN8720 takes the RMII signals and sends the frame over the Ethernet link." aria-controls="ethernet-stage-text" aria-pressed="false" disabled>Ethernet PHY</button></li>
+                </ol>
+                <div class="diagram-controls">
+                  <p class="stage-readout" id="ethernet-stage-text" aria-live="polite" aria-atomic="true"><strong>Frame source</strong><span>The source submits Ethernet frame bytes over the ready/valid interface and marks the final byte.</span></p>
+                  <button type="button" class="play-flow" data-play-flow disabled>Play flow</button>
+                </div>
+              </div>
               <figcaption>The TX controller sends frame bytes to CRC-32 and appends the returned frame check sequence before RMII serialization.</figcaption>
             </figure>
           </div>
@@ -862,13 +998,19 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
               <a href="https://github.com/ethmarana/5-stage-rv32i">RISC-V source</a>
             </div>
             <figure class="project-visual">
-              <ol class="datapath" role="list" aria-label="Five-stage RISC-V pipeline: instruction fetch, decode, execute, memory, and writeback">
-                <li>IF<br>Fetch</li>
-                <li>ID<br>Decode</li>
-                <li>EX<br>Execute</li>
-                <li>MEM<br>Memory</li>
-                <li>WB<br>Writeback</li>
-              </ol>
+              <div class="diagram-interactive" data-stage-diagram>
+                <ol class="datapath" role="list" aria-label="Interactive five-stage RISC-V pipeline">
+                  <li><button type="button" class="stage-button" data-stage="IF" data-info="Fetch the instruction at the program counter and select the next PC." aria-controls="pipeline-stage-text" aria-pressed="true" disabled>IF<br>Fetch</button></li>
+                  <li><button type="button" class="stage-button" data-stage="ID" data-info="Decode the instruction, read the register file, and generate the immediate." aria-controls="pipeline-stage-text" aria-pressed="false" disabled>ID<br>Decode</button></li>
+                  <li><button type="button" class="stage-button" data-stage="EX" data-info="Select forwarded operands, run the ALU, and resolve branches and jumps." aria-controls="pipeline-stage-text" aria-pressed="false" disabled>EX<br>Execute</button></li>
+                  <li><button type="button" class="stage-button" data-stage="MEM" data-info="Read or write data memory. A load-use dependency can stall the next instruction until the value is available." aria-controls="pipeline-stage-text" aria-pressed="false" disabled>MEM<br>Memory</button></li>
+                  <li><button type="button" class="stage-button" data-stage="WB" data-info="Select the result and write it back to the destination register." aria-controls="pipeline-stage-text" aria-pressed="false" disabled>WB<br>Writeback</button></li>
+                </ol>
+                <div class="diagram-controls">
+                  <p class="stage-readout" id="pipeline-stage-text" aria-live="polite" aria-atomic="true"><strong>IF</strong><span>Fetch the instruction at the program counter and select the next PC.</span></p>
+                  <button type="button" class="play-flow" data-play-flow disabled>Play flow</button>
+                </div>
+              </div>
               <figcaption>MEM and WB can forward results to EX. Load-use hazards stall the pipeline, and redirects from EX flush younger instructions.</figcaption>
             </figure>
             <details class="project-detail">
@@ -921,5 +1063,98 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       <p><a href="https://github.com/ethmarana">Ethan Marana on GitHub</a></p>
     </div>
   </footer>
+  <script>
+    (() => {
+      const hero = document.querySelector(".hero");
+      const quiet = window.matchMedia("(prefers-reduced-motion: reduce)");
+      const finePointer = window.matchMedia("(hover: hover) and (pointer: fine)");
+      let frame = 0;
+
+      const stopHeroLight = () => {
+        window.cancelAnimationFrame(frame);
+        frame = 0;
+        hero.classList.remove("has-pointer-light");
+      };
+
+      hero.addEventListener("pointermove", event => {
+        if (quiet.matches || !finePointer.matches || event.pointerType === "touch") return;
+        window.cancelAnimationFrame(frame);
+        const { clientX, clientY } = event;
+        frame = window.requestAnimationFrame(() => {
+          const bounds = hero.getBoundingClientRect();
+          hero.style.setProperty("--light-x", `${clientX - bounds.left}px`);
+          hero.style.setProperty("--light-y", `${clientY - bounds.top}px`);
+          hero.classList.add("has-pointer-light");
+        });
+      });
+      hero.addEventListener("pointerleave", stopHeroLight);
+      quiet.addEventListener("change", stopHeroLight);
+
+      if (!quiet.matches && "IntersectionObserver" in window) {
+        const observer = new IntersectionObserver(entries => {
+          for (const { target, isIntersecting } of entries) {
+            if (!isIntersecting) continue;
+            observer.unobserve(target);
+            if (quiet.matches) continue;
+            target.animate([
+              { opacity: 0.45, transform: "translateY(14px)" },
+              { opacity: 1, transform: "translateY(0)" }
+            ], { duration: 420, easing: "ease-out" });
+          }
+        }, { threshold: 0.12 });
+
+        document.querySelectorAll("main section h2, #projects article, .experience-grid article").forEach(
+          element => observer.observe(element)
+        );
+      }
+
+      for (const diagram of document.querySelectorAll("[data-stage-diagram]")) {
+        const buttons = Array.from(diagram.querySelectorAll(".stage-button"));
+        const heading = diagram.querySelector(".stage-readout strong");
+        const detail = diagram.querySelector(".stage-readout span");
+        const play = diagram.querySelector("[data-play-flow]");
+        let interval = 0;
+        let selected = 0;
+
+        function stop() {
+          window.clearInterval(interval);
+          interval = 0;
+          play.textContent = "Play flow";
+        }
+
+        function select(index) {
+          buttons[selected].setAttribute("aria-pressed", "false");
+          selected = index;
+          const button = buttons[selected];
+          button.setAttribute("aria-pressed", "true");
+          heading.textContent = button.dataset.stage;
+          detail.textContent = button.dataset.info;
+        }
+
+        buttons.forEach((button, index) => {
+          button.disabled = false;
+          button.addEventListener("click", () => {
+            stop();
+            select(index);
+          });
+        });
+
+        play.disabled = false;
+        play.addEventListener("click", () => {
+          if (interval) {
+            stop();
+            return;
+          }
+
+          select(0);
+          play.textContent = "Pause flow";
+          interval = window.setInterval(() => {
+            select(selected + 1);
+            if (selected === buttons.length - 1) stop();
+          }, 1600);
+        });
+      }
+    })();
+  </script>
 </body>
 </html>
