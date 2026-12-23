@@ -985,20 +985,67 @@
 
     .benchmark,
     .project-visual {
-      border: 1px solid #768a80;
       border-radius: 3px;
+    }
+
+    .benchmark,
+    .project-visual {
+      border-color: var(--olive);
+      background: #0d191b;
+      color: var(--paper);
+    }
+
+    .benchmark caption,
+    #projects .project-visual a,
+    .jellyfish-preview summary {
+      color: var(--terracotta-link);
+    }
+
+    .benchmark p,
+    .project-visual figcaption,
+    .datapath li + li::before {
+      color: #b9d2cc;
+    }
+
+    .benchmark th,
+    .benchmark td,
+    .diagram-controls {
+      border-color: var(--olive);
     }
 
     .diagram-interactive,
     .mac-diagram,
     .datapath {
-      background: #c6d3c9;
+      background: #102322;
+    }
+
+    .stage-readout {
+      color: var(--paper);
+    }
+
+    .crc-block,
+    .play-flow {
+      border-color: var(--olive);
+      background: #142c29;
+      color: var(--terracotta-link);
     }
 
     .stage-button[aria-pressed="true"] {
-      background: #e0ffed;
-      color: #132521;
+      border-color: var(--terracotta-link);
+      box-shadow: 0 0 0 1px var(--terracotta-link);
+      background: #1b3e39;
+      color: var(--marzipan);
     }
+
+    .stage-button:focus-visible,
+    .play-flow:focus-visible {
+      outline-color: var(--terracotta-link);
+    }
+
+    .monitor-flow dt {
+      color: var(--marzipan);
+    }
+
 
     .about-portrait {
       border: 2px solid #7da095;
